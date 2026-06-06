@@ -6,7 +6,7 @@ A production-oriented proof-of-concept for an AI-powered product assistant that 
 
 ## High-Level Design
 
-### Component Overview
+### Components Overview
 
 ```
   Client
