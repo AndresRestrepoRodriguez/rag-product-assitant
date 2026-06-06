@@ -1,0 +1,29 @@
+# Build artifacts
+.venv/
+__pycache__/
+*.pyc
+*.egg-info
+*.dist-info
+
+# Development files
+*_test.py
+.pytest_cache/
+.ruff_cache/
+
+# Data (ingested separately)
+data/
+
+# IDE and temp
+.vscode/
+.idea/
+*.tmp
+.DS_Store
+
+# Git and CI
+.git/
+.github/
+
+# Docs
+docs/
+README.md
+CONVENTIONS/
