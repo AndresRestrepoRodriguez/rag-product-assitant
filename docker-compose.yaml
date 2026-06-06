@@ -1,0 +1,65 @@
+services:
+  postgres:
+    image: ankane/pgvector
+    ports:
+      - "5433:5432"
+    environment:
+      POSTGRES_USER: zooplus
+      POSTGRES_PASSWORD: zooplus
+      POSTGRES_DB: zooplus
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U zooplus"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  langfuse:
+    image: langfuse/langfuse:2
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "3001:3000"
+    stop_signal: SIGKILL
+    environment:
+      - DATABASE_URL=postgresql://zooplus:zooplus@postgres:5432/langfuse_db
+      - NEXTAUTH_SECRET=mysecret
+      - SALT=mysalt
+      - ENCRYPTION_KEY=0000000000000000000000000000000000000000000000000000000000000000
+      - NEXTAUTH_URL=http://localhost:3001
+      - TELEMETRY_ENABLED=false
+      - LANGFUSE_LOG_LEVEL=warn
+      - LANGFUSE_ENABLE_EXPERIMENTAL_FEATURES=false
+      - LANGFUSE_INIT_ORG_ID=zooplus-org
+      - LANGFUSE_INIT_ORG_NAME=zooplus
+      - LANGFUSE_INIT_PROJECT_ID=ecommerce-assistant
+      - LANGFUSE_INIT_PROJECT_NAME=ecommerce-assistant
+      - LANGFUSE_INIT_PROJECT_PUBLIC_KEY=lf_pk_1234567890
+      - LANGFUSE_INIT_PROJECT_SECRET_KEY=lf_sk_1234567890
+      - LANGFUSE_INIT_USER_EMAIL=admin@example.com
+      - LANGFUSE_INIT_USER_PASSWORD=password
+
+  backend:
+    build: .
+    ports:
+      - "8002:8000"
+    env_file:
+      - .env
+    environment:
+      PGVECTOR_CONNECTION_STRING: postgresql://zooplus:zooplus@postgres:5432/zooplus
+      LANGFUSE_HOST: http://langfuse:3000
+      HAYSTACK_CONTENT_TRACING_ENABLED: "true"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    develop:
+      watch:
+        - action: sync+restart
+          path: ./py-src
+          target: /app/py-src
+
+volumes:
+  pgdata:

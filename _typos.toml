@@ -1,0 +1,4 @@
+[files]
+extend-exclude = [
+    "data/product_catalog_dataset.json"
+]

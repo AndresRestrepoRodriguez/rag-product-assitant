@@ -1,0 +1,97 @@
+version: 3
+
+env:
+  APPLICATION_NAME: "ecommerce-assistant"
+
+dotenv:
+  - .env
+
+tasks:
+  default:
+    desc: Run the default task
+    cmds:
+      - task --list
+
+  setup:
+    desc: Create the local development env
+    cmds:
+      - task: python-setup
+
+  python-setup:
+    desc: Create a python 3 virtualenv
+    cmds:
+      - uv venv
+      - uv sync
+    sources:
+      - pyproject.toml
+    generates:
+      - ".venv/*"
+
+  lint:
+    desc: Lint the python code
+    deps:
+      - setup
+    cmds:
+      - "uv run --frozen ruff check ."
+      - "uv run --frozen pyright ."
+      - "uv run --frozen typos ."
+
+  format:
+    desc: Format the python code
+    deps:
+      - setup
+    cmds:
+      - "uv run --frozen ruff format ."
+      - "uv run --frozen ruff check --fix-only ."
+      - "uv run --frozen typos -w ."
+
+  test:
+    desc: Run the tests
+    deps:
+      - setup
+    cmds:
+      - "uv run --frozen pytest . {{.CLI_ARGS}}"
+
+  clean:
+    desc: Clean the project
+    cmds:
+      - rm -rf tmp
+      - rm -rf .venv
+      - rm -rf .pytest_cache
+      - rm -rf .ruff_cache
+
+  build:
+    desc: Build the Docker image
+    deps:
+      - setup
+    cmds:
+      - docker build -t {{.APPLICATION_NAME}} .
+    sources:
+      - Dockerfile
+      - pyproject.toml
+      - py-src/**/*.py
+
+  db:
+    desc: Start the postgres/pgvector container
+    cmds:
+      - docker compose up postgres -d
+
+  run:
+    desc: Start the full Docker stack (backend + database)
+    cmds:
+      - docker compose up {{.CLI_ARGS | default "--watch --build"}}
+
+  dev:
+    desc: Run the FastAPI server locally without Docker
+    deps:
+      - setup
+    cmds:
+      - uv run uvicorn ecommerce_assistant.server.app:build_app --factory --reload {{.CLI_ARGS}}
+
+  ingest:
+    desc: Run the product catalog ingestion pipeline
+    deps:
+      - setup
+    cmds:
+      - uv run python scripts/ingest.py {{.CLI_ARGS | default "data/product_catalog_dataset.json"}}
+
