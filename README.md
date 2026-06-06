@@ -1,4 +1,4 @@
-# zooplus Assistant
+# RAG Product Assistant
 
 A production-oriented proof-of-concept for an AI-powered product assistant that helps customers find pet products and answers questions grounded in a provided product catalog.
 
